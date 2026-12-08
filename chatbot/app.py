@@ -80,7 +80,11 @@ def robot(mode="idle", seconds=0):
 
 
 robot()
-key = st.sidebar.text_input("Gemini API key", type="password")
+# Use the saved key on your laptop, otherwise ask for it
+try:
+    key = st.secrets["GEMINI_API_KEY"]
+except Exception:
+    key = st.sidebar.text_input("Gemini API key", type="password")
 if not key:
     st.info("🛰️ Paste your API key in the sidebar to launch")
     st.stop()
