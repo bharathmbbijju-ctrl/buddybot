@@ -1,14 +1,48 @@
 import streamlit as st
 from google import genai
 
-st.set_page_config(page_title="Study Buddy", page_icon="📚")
-st.title("📚 Study Buddy AI")
-st.caption("Ask a doubt, or type: Quiz me on Python")
+st.set_page_config(page_title="Cosmo Study Buddy", page_icon="🚀")
+
+# Space theme
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap');
+.stApp {
+    background-color: #070b24;
+    background-image:
+        radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
+        radial-gradient(1px 1px at 90px 120px, #bcd4ff, transparent),
+        radial-gradient(2px 2px at 160px 60px, #ffe9a8, transparent);
+    background-size: 200px 200px, 170px 170px, 310px 310px;
+    animation: drift 60s linear infinite;
+}
+@keyframes drift {
+    to { background-position: 200px 400px, -170px 340px, 310px 620px; }
+}
+[data-testid="stHeader"], [data-testid="stBottom"] > div { background: transparent; }
+[data-testid="stSidebar"] { background: #120f33; }
+h1 { font-family: 'Orbitron', sans-serif; color: #8be9ff;
+     text-shadow: 0 0 18px #6a5cff; }
+.stApp p, .stApp li, .stApp label { color: #eef0ff; }
+[data-testid="stChatMessage"] {
+    background: rgba(40, 32, 95, 0.85);
+    border: 1px solid #6a5cff;
+    border-radius: 16px;
+}
+.stButton button { background: #2b2170; border: 1px solid #8be9ff; }
+</style>
+""", unsafe_allow_html=True)
+
+st.title("🚀 Cosmo Study Buddy")
+st.caption("Your study companion among the stars. Try: Quiz me on Python")
 
 key = st.sidebar.text_input("Gemini API key", type="password")
 if not key:
-    st.info("👈 Paste your API key in the sidebar to start")
+    st.info("🛰️ Paste your API key in the sidebar to launch")
     st.stop()
+
+
+avatars = {"user": "🧑‍🚀", "assistant": "🛸"}
 
 
 def new_chat():
@@ -29,19 +63,19 @@ def new_chat():
 if st.session_state.get("key") != key:
     new_chat()
 
-if st.sidebar.button("🗑️ New chat"):
+if st.sidebar.button("🌠 New chat"):
     new_chat()
 
 for role, text in st.session_state.history:
-    st.chat_message(role).write(text)
+    st.chat_message(role, avatar=avatars[role]).write(text)
 
-message = st.chat_input("Ask me anything...")
+message = st.chat_input("Send a message to mission control...")
 if message:
-    st.chat_message("user").write(message)
+    st.chat_message("user", avatar=avatars["user"]).write(message)
     try:
         with st.spinner("Thinking..."):
             answer = st.session_state.bot.send_message(message).text
-        st.chat_message("assistant").write(answer)
+        st.chat_message("assistant", avatar=avatars["assistant"]).write(answer)
         st.session_state.history += [("user", message), ("assistant", answer)]
     except Exception as error:
         print(error)  # shows the details in the terminal or Manage app logs
