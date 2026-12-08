@@ -1,3 +1,4 @@
+import base64
 import io
 
 import streamlit as st
@@ -40,6 +41,45 @@ h1 { font-family: 'Orbitron', sans-serif; color: #8be9ff;
 st.title("🚀 Cosmo Study Buddy")
 st.caption("Your study companion among the stars. Try: Quiz me on Python")
 
+face = st.empty()
+
+
+def robot(mode="idle", seconds=0):
+    """Draw the robot. mode: idle, thinking or talking."""
+    glow = {"idle": "#8be9ff", "thinking": "#ffd866", "talking": "#7dffa8"}[mode]
+    times = int(seconds / 0.4) + 1
+    mouth = (f'<rect x="100" y="118" width="40" height="6" rx="3" fill="{glow}">'
+             + (f'<animate attributeName="height" values="4;20;8;16;4" dur="0.4s" '
+                f'repeatCount="{times}"/>' if mode == "talking" else "")
+             + "</rect>")
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 250">
+<ellipse cx="120" cy="238" rx="60" ry="8" fill="{glow}" opacity=".3"/>
+<g><animateTransform attributeName="transform" type="translate"
+ values="0 0;0 -8;0 0" dur="3s" repeatCount="indefinite"/>
+<path d="M120 40V18" stroke="#aab4e8" stroke-width="5"/>
+<circle cx="120" cy="14" r="9" fill="{glow}"><animate attributeName="opacity"
+ values="1;.2;1" dur="1s" repeatCount="indefinite"/></circle>
+<rect x="38" y="70" width="18" height="46" rx="9" fill="#6a5cff"/>
+<rect x="184" y="70" width="18" height="46" rx="9" fill="#6a5cff"/>
+<rect x="52" y="40" width="136" height="108" rx="38" fill="#dfe4ff"/>
+<rect x="68" y="58" width="104" height="76" rx="24" fill="#10143a"/>
+<g fill="{glow}"><ellipse cx="97" cy="88" rx="10" ry="12"><animate attributeName="ry"
+ values="12;12;1;12" keyTimes="0;.92;.96;1" dur="4s" repeatCount="indefinite"/></ellipse>
+<ellipse cx="143" cy="88" rx="10" ry="12"><animate attributeName="ry"
+ values="12;12;1;12" keyTimes="0;.92;.96;1" dur="4s" repeatCount="indefinite"/></ellipse></g>
+{mouth}
+<rect x="76" y="156" width="88" height="62" rx="24" fill="#b9c2f5"/>
+<circle cx="120" cy="187" r="14" fill="#10143a"/>
+<circle cx="120" cy="187" r="8" fill="{glow}"/>
+<rect x="48" y="164" width="20" height="42" rx="10" fill="#6a5cff"/>
+<rect x="172" y="164" width="20" height="42" rx="10" fill="#6a5cff"/></g></svg>"""
+    data = base64.b64encode(svg.encode()).decode()
+    face.markdown(f'<div style="text-align:center"><img width="220" '
+                  f'src="data:image/svg+xml;base64,{data}"></div>',
+                  unsafe_allow_html=True)
+
+
+robot()
 key = st.sidebar.text_input("Gemini API key", type="password")
 if not key:
     st.info("🛰️ Paste your API key in the sidebar to launch")
@@ -88,6 +128,7 @@ if not typed and voice and st.session_state.get("last_voice") != voice.getvalue(
 if content:
     st.chat_message("user", avatar=avatars["user"]).write(shown)
     try:
+        robot("thinking")
         with st.spinner("Thinking..."):
             answer = st.session_state.bot.send_message(content).text
         st.chat_message("assistant", avatar=avatars["assistant"]).write(answer)
@@ -95,14 +136,17 @@ if content:
     except Exception as error:
         print(error)  # shows the details in the terminal or Manage app logs
         st.warning("No reply. Check your API key, or try again in a minute.")
+        robot()
         st.stop()
 
+    robot()
     # Speak the answer
     try:
         speech = io.BytesIO()
         clean = answer.replace("*", "").replace("#", "").replace("`", "")
         gTTS(clean).write_to_fp(speech)
         st.audio(speech.getvalue(), format="audio/mp3", autoplay=True)
+        robot("talking", len(clean.split()) / 2.5)
     except Exception as error:
         print(error)
         st.warning("The voice is unavailable right now. Read the answer instead.")
