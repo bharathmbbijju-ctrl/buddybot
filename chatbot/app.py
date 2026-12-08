@@ -102,6 +102,7 @@ def new_chat():
         },
     )
     st.session_state.history = []
+    st.session_state.last_picture = None
     st.session_state.key = key
 
 
@@ -118,6 +119,12 @@ for role, text in st.session_state.history:
 voice = st.sidebar.audio_input("🎙️ Talk to Cosmo")
 typed = st.chat_input("Send a message to mission control...")
 
+picture = st.sidebar.file_uploader("🖼️ Add an image", type=["png", "jpg", "jpeg"])
+if st.sidebar.toggle("📷 Use camera"):
+    picture = st.sidebar.camera_input("Take a photo") or picture
+if picture:
+    st.sidebar.image(picture, caption="Now type or say your question")
+
 content, shown = typed, typed
 # Send each new recording only once
 if not typed and voice and st.session_state.get("last_voice") != voice.getvalue():
@@ -126,6 +133,12 @@ if not typed and voice and st.session_state.get("last_voice") != voice.getvalue(
     shown = "🎙️ Voice message"
 
 if content:
+    # Attach a new picture to this question
+    new_picture = picture and st.session_state.last_picture != picture.getvalue()
+    if new_picture:
+        image = types.Part.from_bytes(data=picture.getvalue(), mime_type=picture.type)
+        content = [image] + (content if isinstance(content, list) else [content])
+        shown = "🖼️ " + shown
     st.chat_message("user", avatar=avatars["user"]).write(shown)
     try:
         robot("thinking")
@@ -133,6 +146,8 @@ if content:
             answer = st.session_state.bot.send_message(content).text
         st.chat_message("assistant", avatar=avatars["assistant"]).write(answer)
         st.session_state.history += [("user", shown), ("assistant", answer)]
+        if new_picture:
+            st.session_state.last_picture = picture.getvalue()
     except Exception as error:
         print(error)  # shows the details in the terminal or Manage app logs
         st.warning("No reply. Check your API key, or try again in a minute.")
