@@ -134,7 +134,7 @@ if not typed and voice and st.session_state.get("last_voice") != voice.getvalue(
 
 if content:
     # Attach a new picture to this question
-    new_picture = picture and st.session_state.last_picture != picture.getvalue()
+    new_picture = picture and st.session_state.get("last_picture") != picture.getvalue()
     if new_picture:
         image = types.Part.from_bytes(data=picture.getvalue(), mime_type=picture.type)
         content = [image] + (content if isinstance(content, list) else [content])
