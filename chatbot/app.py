@@ -1,5 +1,9 @@
+import io
+
 import streamlit as st
 from google import genai
+from google.genai import types
+from gtts import gTTS
 
 st.set_page_config(page_title="Cosmo Study Buddy", page_icon="🚀")
 
@@ -42,7 +46,7 @@ if not key:
     st.stop()
 
 
-avatars = {"user": "🧑‍🚀", "assistant": "🛸"}
+avatars = {"user": "🧑‍🚀", "assistant": "🤖"}
 
 
 def new_chat():
@@ -52,7 +56,9 @@ def new_chat():
         config={
             "system_instruction": "You are a friendly study buddy for engineering "
             "students. Explain in simple words with one example. "
-            "If asked for a quiz, ask one question at a time."
+            "If asked for a quiz, ask one question at a time. "
+            "Keep answers short, because they are read aloud. "
+            "If you get audio, reply to what the person says."
         },
     )
     st.session_state.history = []
@@ -69,14 +75,34 @@ if st.sidebar.button("🌠 New chat"):
 for role, text in st.session_state.history:
     st.chat_message(role, avatar=avatars[role]).write(text)
 
-message = st.chat_input("Send a message to mission control...")
-if message:
-    st.chat_message("user", avatar=avatars["user"]).write(message)
+voice = st.sidebar.audio_input("🎙️ Talk to Cosmo")
+typed = st.chat_input("Send a message to mission control...")
+
+content, shown = typed, typed
+# Send each new recording only once
+if not typed and voice and st.session_state.get("last_voice") != voice.getvalue():
+    st.session_state.last_voice = voice.getvalue()
+    content = [types.Part.from_bytes(data=voice.getvalue(), mime_type="audio/wav")]
+    shown = "🎙️ Voice message"
+
+if content:
+    st.chat_message("user", avatar=avatars["user"]).write(shown)
     try:
         with st.spinner("Thinking..."):
-            answer = st.session_state.bot.send_message(message).text
+            answer = st.session_state.bot.send_message(content).text
         st.chat_message("assistant", avatar=avatars["assistant"]).write(answer)
-        st.session_state.history += [("user", message), ("assistant", answer)]
+        st.session_state.history += [("user", shown), ("assistant", answer)]
     except Exception as error:
         print(error)  # shows the details in the terminal or Manage app logs
         st.warning("No reply. Check your API key, or try again in a minute.")
+        st.stop()
+
+    # Speak the answer
+    try:
+        speech = io.BytesIO()
+        clean = answer.replace("*", "").replace("#", "").replace("`", "")
+        gTTS(clean).write_to_fp(speech)
+        st.audio(speech.getvalue(), format="audio/mp3", autoplay=True)
+    except Exception as error:
+        print(error)
+        st.warning("The voice is unavailable right now. Read the answer instead.")
