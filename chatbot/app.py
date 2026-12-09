@@ -3,9 +3,60 @@ import io
 import time
 
 import streamlit as st
+import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 from gtts import gTTS
+
+
+# Mini game shown while the AI is thinking
+GAME = """
+<style>
+body { margin: 0; font-family: sans-serif; color: #eef0ff; text-align: center; }
+canvas { display: block; margin: 0 auto; width: 100%; border-radius: 16px;
+         border: 1px solid #8be9ff; background: rgba(12, 10, 50, .85);
+         cursor: crosshair; touch-action: manipulation; }
+#hud { padding: 6px; font-size: 15px; }
+</style>
+<div id="hud">☄️ Click the asteroids while Cosmo thinks! Score: <b id="s">0</b></div>
+<canvas id="c" height="230"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+c.width = 640;
+let score = 0, rocks = [], pops = [];
+function spawn() {
+  rocks.push({x: 30 + Math.random() * 580, y: -20, r: 16 + Math.random() * 14,
+              v: 1 + Math.random() * 1.5 + score * 0.04});
+}
+c.addEventListener('pointerdown', e => {
+  const b = c.getBoundingClientRect();
+  const px = (e.clientX - b.left) * c.width / b.width;
+  const py = (e.clientY - b.top) * c.height / b.height;
+  for (let i = rocks.length - 1; i >= 0; i--) {
+    const k = rocks[i];
+    if (Math.hypot(px - k.x, py - k.y) < k.r + 10) {
+      rocks.splice(i, 1); pops.push({x: k.x, y: k.y, t: 14});
+      score++; document.getElementById('s').textContent = score; break;
+    }
+  }
+});
+setInterval(spawn, 750);
+function loop() {
+  g.clearRect(0, 0, c.width, c.height);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const k of rocks) {
+    k.y += k.v; g.font = (k.r * 2) + 'px serif'; g.fillText('☄️', k.x, k.y);
+  }
+  rocks = rocks.filter(k => k.y < c.height + 30);
+  for (const p of pops) {
+    g.font = '30px serif'; g.globalAlpha = p.t / 14; g.fillText('💥', p.x, p.y); p.t--;
+  }
+  g.globalAlpha = 1; pops = pops.filter(p => p.t > 0);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+"""
 
 st.set_page_config(page_title="Cosmo Study Buddy", page_icon="🚀")
 
@@ -105,7 +156,7 @@ h1 {
 </style>
 """, unsafe_allow_html=True)
 
-st.title("COSMO STUDY BUDDY v2")
+st.title("COSMO STUDY BUDDY")
 st.caption("🚀 Your AI companion among the stars · ask by text, voice or photo")
 
 face = st.empty()
@@ -235,12 +286,16 @@ if content:
         shown = "🖼️ " + shown
     st.chat_message("user", avatar=avatars["user"]).write(shown)
     rocket = st.empty()
+    game = st.empty()
     try:
         robot("thinking")
         rocket.markdown('<div class="rocket">🚀</div>', unsafe_allow_html=True)
+        with game.container():
+            components.html(GAME, height=290)
         with st.spinner("Thinking..."):
             answer = st.session_state.bot.send_message(content).text
         rocket.empty()
+        game.empty()
         st.chat_message("assistant", avatar=avatars["assistant"]).write_stream(
             typewriter(answer))
         st.session_state.history += [("user", shown), ("assistant", answer)]
@@ -248,6 +303,7 @@ if content:
             st.session_state.last_picture = picture.getvalue()
     except Exception as error:
         rocket.empty()
+        game.empty()
         print(error)  # shows the details in the terminal or Manage app logs
         st.warning("No reply. Check your API key, or try again in a minute.")
         robot()
