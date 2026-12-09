@@ -11,35 +11,92 @@ st.set_page_config(page_title="Cosmo Study Buddy", page_icon="🚀")
 # Space theme
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap');
 .stApp {
-    background-color: #070b24;
+    background-color: #050818;
     background-image:
         radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
         radial-gradient(1px 1px at 90px 120px, #bcd4ff, transparent),
-        radial-gradient(2px 2px at 160px 60px, #ffe9a8, transparent);
-    background-size: 200px 200px, 170px 170px, 310px 310px;
+        radial-gradient(2px 2px at 160px 60px, #ffe9a8, transparent),
+        radial-gradient(ellipse at 12% 18%, rgba(106, 92, 255, .38), transparent 55%),
+        radial-gradient(ellipse at 88% 78%, rgba(255, 92, 200, .24), transparent 55%);
+    background-size: 200px 200px, 170px 170px, 310px 310px, 100% 100%, 100% 100%;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
     animation: drift 60s linear infinite;
 }
 @keyframes drift {
-    to { background-position: 200px 400px, -170px 340px, 310px 620px; }
+    to { background-position: 200px 400px, -170px 340px, 310px 620px, 0 0, 0 0; }
+}
+.stApp::before {
+    content: ""; position: fixed; top: 8%; left: -10%; width: 150px; height: 2px;
+    background: linear-gradient(90deg, transparent, #fff);
+    pointer-events: none; z-index: 0; opacity: 0;
+    animation: shoot 8s ease-in infinite;
+}
+@keyframes shoot {
+    0% { transform: translate(0, 0) rotate(24deg); opacity: 0; }
+    4% { opacity: 1; }
+    18% { transform: translate(1100px, 500px) rotate(24deg); opacity: 0; }
+    100% { opacity: 0; }
 }
 [data-testid="stHeader"], [data-testid="stBottom"] > div { background: transparent; }
-[data-testid="stSidebar"] { background: #120f33; }
-h1 { font-family: 'Orbitron', sans-serif; color: #8be9ff;
-     text-shadow: 0 0 18px #6a5cff; }
-.stApp p, .stApp li, .stApp label { color: #eef0ff; }
-[data-testid="stChatMessage"] {
-    background: rgba(40, 32, 95, 0.85);
-    border: 1px solid #6a5cff;
-    border-radius: 16px;
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #17124a, #0b0a26);
+    border-right: 1px solid rgba(139, 233, 255, .25);
 }
-.stButton button { background: #2b2170; border: 1px solid #8be9ff; }
+h1 {
+    font-family: 'Orbitron', sans-serif; font-weight: 900; text-align: center;
+    background: linear-gradient(90deg, #8be9ff, #a78bfa, #ff7ad9, #8be9ff);
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 6s linear infinite;
+}
+@keyframes shine { to { background-position: 300% 0; } }
+.stApp p, .stApp li, .stApp label { color: #eef0ff; }
+[data-testid="stCaptionContainer"] { text-align: center; }
+[data-testid="stChatMessage"] {
+    background: rgba(32, 26, 90, .55);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(139, 233, 255, .35);
+    border-radius: 18px;
+    box-shadow: 0 0 22px rgba(106, 92, 255, .35);
+}
+[data-testid="stChatInput"] {
+    border-radius: 24px;
+    box-shadow: 0 0 20px rgba(139, 233, 255, .35);
+}
+.stButton button {
+    background: linear-gradient(90deg, #3b2bb5, #8a3fe0);
+    border: 1px solid #8be9ff; border-radius: 999px; color: #fff;
+    transition: .2s;
+}
+.stButton button:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 0 18px #8be9ff; border-color: #fff;
+}
+.stage { position: relative; width: 300px; height: 290px; margin: 0 auto; }
+.stage img { position: absolute; left: 40px; top: 20px; width: 220px; z-index: 2; }
+.ring {
+    position: absolute; border-radius: 50%;
+    border: 1px dashed rgba(139, 233, 255, .4);
+    animation: spin 14s linear infinite;
+}
+.ring.r1 { width: 290px; height: 290px; left: 5px; top: 0; }
+.ring.r2 { width: 220px; height: 220px; left: 40px; top: 35px;
+           animation-duration: 9s; animation-direction: reverse; }
+.planet { position: absolute; top: -9px; left: 50%; width: 18px; height: 18px;
+          border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffb86b, #c2410c);
+          box-shadow: 0 0 14px #ff9a4d; }
+.r2 .planet { width: 12px; height: 12px; top: -6px;
+              background: radial-gradient(circle at 30% 30%, #9ff0ff, #2563eb);
+              box-shadow: 0 0 12px #5eead4; }
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>
 """, unsafe_allow_html=True)
 
-st.title("🚀 Cosmo Study Buddy")
-st.caption("Your study companion among the stars. Try: Quiz me on Python")
+st.title("COSMO STUDY BUDDY")
+st.caption("🚀 Your AI companion among the stars · ask by text, voice or photo")
 
 face = st.empty()
 
@@ -74,8 +131,9 @@ def robot(mode="idle", seconds=0):
 <rect x="48" y="164" width="20" height="42" rx="10" fill="#6a5cff"/>
 <rect x="172" y="164" width="20" height="42" rx="10" fill="#6a5cff"/></g></svg>"""
     data = base64.b64encode(svg.encode()).decode()
-    face.markdown(f'<div style="text-align:center"><img width="220" '
-                  f'src="data:image/svg+xml;base64,{data}"></div>',
+    face.markdown('<div class="stage"><div class="ring r1"><span class="planet">'
+                  '</span></div><div class="ring r2"><span class="planet"></span>'
+                  f'</div><img src="data:image/svg+xml;base64,{data}"></div>',
                   unsafe_allow_html=True)
 
 
@@ -128,6 +186,21 @@ if st.sidebar.toggle("📷 Use camera"):
     picture = st.sidebar.camera_input("Take a photo") or picture
 if picture:
     st.sidebar.image(picture, caption="Now type or say your question")
+
+if not st.session_state.history:
+    chips = st.empty()
+    with chips.container():
+        st.markdown("<p style='text-align:center'>✨ Pick a mission to begin</p>",
+                    unsafe_allow_html=True)
+        columns = st.columns(3)
+        ideas = [("💡 Explain a topic", "Explain what an operating system is"),
+                 ("🧠 Quiz me", "Quiz me on Python"),
+                 ("😄 Tell a joke", "Tell me a programming joke")]
+        for column, (label, idea) in zip(columns, ideas):
+            if column.button(label, use_container_width=True):
+                typed = idea
+    if typed or voice:
+        chips.empty()
 
 content, shown = typed, typed
 # Send each new recording only once
