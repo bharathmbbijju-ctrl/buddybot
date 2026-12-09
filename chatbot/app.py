@@ -1,5 +1,6 @@
 import base64
 import io
+import time
 
 import streamlit as st
 from google import genai
@@ -75,6 +76,15 @@ h1 {
     transform: translateY(-2px) scale(1.04);
     box-shadow: 0 0 18px #8be9ff; border-color: #fff;
 }
+.rocket {
+    position: fixed; left: 50%; bottom: -80px; font-size: 52px; z-index: 50;
+    filter: drop-shadow(0 0 14px #ff9a4d);
+    animation: launch 1.8s ease-in infinite;
+}
+@keyframes launch {
+    0% { transform: translate(-50%, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(-50%, -115vh) rotate(0deg); opacity: .2; }
+}
 .stage { position: relative; width: 300px; height: 290px; margin: 0 auto; }
 .stage img { position: absolute; left: 40px; top: 20px; width: 220px; z-index: 2; }
 .ring {
@@ -99,6 +109,13 @@ st.title("COSMO STUDY BUDDY")
 st.caption("🚀 Your AI companion among the stars · ask by text, voice or photo")
 
 face = st.empty()
+
+
+def typewriter(text):
+    """Show the answer word by word."""
+    for word in text.split(" "):
+        yield word + " "
+        time.sleep(0.03)
 
 
 def robot(mode="idle", seconds=0):
@@ -129,7 +146,7 @@ def robot(mode="idle", seconds=0):
 <circle cx="120" cy="187" r="14" fill="#10143a"/>
 <circle cx="120" cy="187" r="8" fill="{glow}"/>
 <rect x="48" y="164" width="20" height="42" rx="10" fill="#6a5cff"/>
-<rect x="172" y="164" width="20" height="42" rx="10" fill="#6a5cff"/></g></svg>"""
+<rect x="172" y="164" width="20" height="42" rx="10" fill="#6a5cff"><animateTransform attributeName="transform" type="rotate" values="0 182 170;-35 182 170;0 182 170" dur="1.2s" repeatCount="indefinite"/></rect></g></svg>"""
     data = base64.b64encode(svg.encode()).decode()
     face.markdown('<div class="stage"><div class="ring r1"><span class="planet">'
                   '</span></div><div class="ring r2"><span class="planet"></span>'
@@ -217,15 +234,20 @@ if content:
         content = [image] + (content if isinstance(content, list) else [content])
         shown = "🖼️ " + shown
     st.chat_message("user", avatar=avatars["user"]).write(shown)
+    rocket = st.empty()
     try:
         robot("thinking")
+        rocket.markdown('<div class="rocket">🚀</div>', unsafe_allow_html=True)
         with st.spinner("Thinking..."):
             answer = st.session_state.bot.send_message(content).text
-        st.chat_message("assistant", avatar=avatars["assistant"]).write(answer)
+        rocket.empty()
+        st.chat_message("assistant", avatar=avatars["assistant"]).write_stream(
+            typewriter(answer))
         st.session_state.history += [("user", shown), ("assistant", answer)]
         if new_picture:
             st.session_state.last_picture = picture.getvalue()
     except Exception as error:
+        rocket.empty()
         print(error)  # shows the details in the terminal or Manage app logs
         st.warning("No reply. Check your API key, or try again in a minute.")
         robot()
