@@ -105,7 +105,7 @@ h1 {
 </style>
 """, unsafe_allow_html=True)
 
-st.title("COSMO STUDY BUDDY")
+st.title("COSMO STUDY BUDDY v2")
 st.caption("🚀 Your AI companion among the stars · ask by text, voice or photo")
 
 face = st.empty()
