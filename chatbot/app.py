@@ -1,12 +1,32 @@
 import base64
 import io
+import sqlite3
 import time
 
 import streamlit as st
-import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 from gtts import gTTS
+
+
+DB_FILE = "chat.db"  # the database is this one file
+
+
+def run(sql, args=(), fetch=False):
+    """Run one SQL command on the database. Creates the table if needed."""
+    con = sqlite3.connect(DB_FILE)
+    try:
+        with con:
+            con.execute(
+                "CREATE TABLE IF NOT EXISTS messages ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                "username TEXT, role TEXT, text TEXT, "
+                "created TEXT DEFAULT CURRENT_TIMESTAMP)"
+            )
+            cursor = con.execute(sql, args)
+            return cursor.fetchall() if fetch else None
+    finally:
+        con.close()
 
 
 # Mini game shown while the AI is thinking
@@ -57,6 +77,15 @@ function loop() {
 loop();
 </script>
 """
+
+def show_game():
+    """Show the game. Newer Streamlit uses st.iframe, older uses components.html."""
+    try:
+        st.iframe(GAME.strip(), height=290)
+    except Exception:
+        import streamlit.components.v1 as components
+        components.html(GAME, height=290)
+
 
 st.set_page_config(page_title="Cosmo Study Buddy", page_icon="🚀")
 
@@ -219,10 +248,24 @@ if not key:
 avatars = {"user": "🧑‍🚀", "assistant": "🤖"}
 
 
-def new_chat():
+username = st.sidebar.text_input("👤 Your name (to save your chats)").strip().lower()
+if not username:
+    st.sidebar.caption("No name = chats are not saved")
+
+
+def new_chat(load=True):
+    saved = []
+    if load and username:  # bring back the last 40 saved messages
+        saved = run(
+            "SELECT role, text FROM (SELECT id, role, text FROM messages "
+            "WHERE username = ? ORDER BY id DESC LIMIT 40) ORDER BY id",
+            (username,), fetch=True)
+    old = [types.Content(role="user" if r == "user" else "model",
+                         parts=[types.Part(text=t)]) for r, t in saved]
     st.session_state.client = genai.Client(api_key=key)
     st.session_state.bot = st.session_state.client.chats.create(
         model="gemini-3.5-flash-lite",
+        history=old,
         config={
             "system_instruction": "You are a friendly study buddy for engineering "
             "students. Explain in simple words with one example. "
@@ -231,17 +274,22 @@ def new_chat():
             "If you get audio, reply to what the person says."
         },
     )
-    st.session_state.history = []
+    st.session_state.history = [(r, t) for r, t in saved]
     st.session_state.last_picture = None
     st.session_state.key = key
+    st.session_state.user = username
 
 
-# Start a chat the first time, or when the key changes
-if st.session_state.get("key") != key:
+# Start a chat the first time, or when the key or the name changes
+if st.session_state.get("key") != key or st.session_state.get("user") != username:
     new_chat()
 
 if st.sidebar.button("🌠 New chat"):
-    new_chat()
+    new_chat(load=False)  # a fresh screen; your saved chats stay in the database
+
+if username and st.sidebar.button("🗑️ Delete my saved chats"):
+    run("DELETE FROM messages WHERE username = ?", (username,))
+    new_chat(load=False)
 
 for role, text in st.session_state.history:
     st.chat_message(role, avatar=avatars[role]).write(text)
@@ -291,7 +339,7 @@ if content:
         robot("thinking")
         rocket.markdown('<div class="rocket">🚀</div>', unsafe_allow_html=True)
         with game.container():
-            components.html(GAME, height=290)
+            show_game()
         with st.spinner("Thinking..."):
             answer = st.session_state.bot.send_message(content).text
         rocket.empty()
@@ -299,6 +347,11 @@ if content:
         st.chat_message("assistant", avatar=avatars["assistant"]).write_stream(
             typewriter(answer))
         st.session_state.history += [("user", shown), ("assistant", answer)]
+        if username:  # save both messages in the database
+            run("INSERT INTO messages (username, role, text) VALUES (?, ?, ?)",
+                (username, "user", shown))
+            run("INSERT INTO messages (username, role, text) VALUES (?, ?, ?)",
+                (username, "assistant", answer))
         if new_picture:
             st.session_state.last_picture = picture.getvalue()
     except Exception as error:
