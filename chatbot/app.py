@@ -291,17 +291,49 @@ if username and st.sidebar.button("🗑️ Delete my saved chats"):
     run("DELETE FROM messages WHERE username = ?", (username,))
     new_chat(load=False)
 
+st.sidebar.markdown("### 📜 My questions")
+questions_box = st.sidebar.empty()
+
+
+def show_questions():
+    """List every question asked, newest first, in the left sidebar."""
+    if username:
+        rows = run("SELECT text FROM messages WHERE username = ? AND role = 'user' "
+                   "ORDER BY id DESC LIMIT 50", (username,), fetch=True)
+        asked = [r[0] for r in rows]
+    else:
+        asked = [t for r, t in reversed(st.session_state.history) if r == "user"]
+    with questions_box.container(height=260):
+        if not asked:
+            st.caption("Your questions will appear here")
+        for number, question in zip(range(len(asked), 0, -1), asked):
+            short = question if len(question) <= 60 else question[:60] + "…"
+            st.caption(f"{number}. {short}")
+
+
 for role, text in st.session_state.history:
     st.chat_message(role, avatar=avatars[role]).write(text)
 
-voice = st.sidebar.audio_input("🎙️ Talk to Cosmo")
-typed = st.chat_input("Send a message to mission control...")
+try:  # one bar: type, 🎙️ speak, or 📎 attach / take a photo
+    entry = st.chat_input("Ask Cosmo... (🎙️ speak or 📎 add a photo)",
+                          accept_file=True, file_type=["png", "jpg", "jpeg"],
+                          accept_audio=True)
+except TypeError:  # older Streamlit without these options
+    entry = st.chat_input("Send a message to mission control...")
 
-picture = st.sidebar.file_uploader("🖼️ Add an image", type=["png", "jpg", "jpeg"])
-if st.sidebar.toggle("📷 Use camera"):
-    picture = st.sidebar.camera_input("Take a photo") or picture
-if picture:
-    st.sidebar.image(picture, caption="Now type or say your question")
+typed = voice = picture = None
+if isinstance(entry, str):
+    typed = entry
+elif entry:
+    typed = entry.text or None
+    voice = getattr(entry, "audio", None)
+    files = getattr(entry, "files", None)
+    picture = files[0] if files else None
+
+# Laptop webcam (the attach button opens the camera on a phone)
+from_bar = picture is not None
+if st.sidebar.toggle("📷 Laptop webcam"):
+    picture = picture or st.sidebar.camera_input("Take a photo")
 
 if not st.session_state.history:
     chips = st.empty()
@@ -319,15 +351,17 @@ if not st.session_state.history:
         chips.empty()
 
 content, shown = typed, typed
-# Send each new recording only once
-if not typed and voice and st.session_state.get("last_voice") != voice.getvalue():
-    st.session_state.last_voice = voice.getvalue()
+if voice:
     content = [types.Part.from_bytes(data=voice.getvalue(), mime_type="audio/wav")]
     shown = "🎙️ Voice message"
+elif not typed and from_bar:  # only a photo was sent
+    content = shown = "Please look at this picture and help me with it."
+
+show_questions()
 
 if content:
     # Attach a new picture to this question
-    new_picture = picture and st.session_state.get("last_picture") != picture.getvalue()
+    new_picture = picture and (from_bar or st.session_state.get("last_picture") != picture.getvalue())
     if new_picture:
         image = types.Part.from_bytes(data=picture.getvalue(), mime_type=picture.type)
         content = [image] + (content if isinstance(content, list) else [content])
@@ -352,6 +386,7 @@ if content:
                 (username, "user", shown))
             run("INSERT INTO messages (username, role, text) VALUES (?, ?, ?)",
                 (username, "assistant", answer))
+        show_questions()
         if new_picture:
             st.session_state.last_picture = picture.getvalue()
     except Exception as error:
