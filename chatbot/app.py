@@ -1,5 +1,6 @@
 import base64
 import io
+import os
 import sqlite3
 import time
 
@@ -165,6 +166,16 @@ h1 {
     0% { transform: translate(-50%, 0) rotate(0deg); opacity: 1; }
     100% { transform: translate(-50%, -115vh) rotate(0deg); opacity: .2; }
 }
+.meme {
+    position: fixed; right: 30px; bottom: 100px; width: 170px; z-index: 60;
+    border-radius: 16px; border: 2px solid #8be9ff;
+    box-shadow: 0 0 22px rgba(139, 233, 255, .6);
+    animation: wobble .6s ease-in-out infinite alternate;
+}
+@keyframes wobble {
+    from { transform: rotate(-6deg) translateY(0); }
+    to { transform: rotate(6deg) translateY(-14px); }
+}
 .stage { position: relative; width: 300px; height: 290px; margin: 0 auto; }
 .stage img { position: absolute; left: 40px; top: 20px; width: 220px; z-index: 2; }
 .ring {
@@ -189,6 +200,22 @@ st.title("COSMO STUDY BUDDY")
 st.caption("🚀 Your AI companion among the stars · ask by text, voice or photo")
 
 face = st.empty()
+
+
+@st.cache_resource
+def load_meme():
+    """Use your own meme file (sheru.gif / .png / .jpg) saved next to app.py."""
+    folder = os.path.dirname(os.path.abspath(__file__))
+    for name in ("sheru.gif", "sheru.png", "sheru.jpg", "sheru.jpeg"):
+        path = os.path.join(folder, name)
+        if os.path.exists(path):
+            kind = name.split(".")[-1].replace("jpg", "jpeg")
+            data = base64.b64encode(open(path, "rb").read()).decode()
+            return f'<img class="meme" src="data:image/{kind};base64,{data}">'
+    return ""  # no file found: the app works without the meme
+
+
+MEME = load_meme()
 
 
 def typewriter(text):
@@ -371,7 +398,7 @@ if content:
     game = st.empty()
     try:
         robot("thinking")
-        rocket.markdown('<div class="rocket">🚀</div>', unsafe_allow_html=True)
+        rocket.markdown('<div class="rocket">🚀</div>' + MEME, unsafe_allow_html=True)
         with game.container():
             show_game()
         with st.spinner("Thinking..."):
