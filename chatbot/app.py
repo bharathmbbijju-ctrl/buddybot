@@ -215,11 +215,11 @@ face = st.empty()
 
 
 def load_meme():
-    """Find your meme: any file starting with 'sheru' (gif, png, jpg, jpeg, webp)."""
+    """Use the first image in this folder (gif, png, jpg, jpeg, webp) as the meme."""
     folder = os.path.dirname(os.path.abspath(__file__))
     for name in sorted(os.listdir(folder)):
         low = name.lower()
-        if low.startswith("sheru") and low.endswith((".gif", ".png", ".jpg", ".jpeg", ".webp")):
+        if low.endswith((".gif", ".png", ".jpg", ".jpeg", ".webp")):
             kind = low.rsplit(".", 1)[-1].replace("jpg", "jpeg")
             data = base64.b64encode(open(os.path.join(folder, name), "rb").read()).decode()
             return f'<img class="meme" src="data:image/{kind};base64,{data}">' \
