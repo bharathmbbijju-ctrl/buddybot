@@ -176,6 +176,18 @@ h1 {
     from { transform: rotate(-6deg) translateY(0); }
     to { transform: rotate(6deg) translateY(-14px); }
 }
+.bubble {
+    position: fixed; right: 215px; bottom: 175px; z-index: 61;
+    background: #ffffff; color: #10143a; font-weight: 700; font-size: 18px;
+    padding: 8px 16px; border-radius: 18px;
+    box-shadow: 0 0 16px rgba(139, 233, 255, .6);
+    animation: pop .6s ease-in-out infinite alternate;
+}
+.bubble::after {
+    content: ""; position: absolute; right: -10px; bottom: 10px;
+    border: 8px solid transparent; border-left-color: #ffffff;
+}
+@keyframes pop { from { transform: scale(1); } to { transform: scale(1.08); } }
 .stage { position: relative; width: 300px; height: 290px; margin: 0 auto; }
 .stage img { position: absolute; left: 40px; top: 20px; width: 220px; z-index: 2; }
 .ring {
@@ -210,7 +222,8 @@ def load_meme():
         if low.startswith("sheru") and low.endswith((".gif", ".png", ".jpg", ".jpeg", ".webp")):
             kind = low.rsplit(".", 1)[-1].replace("jpg", "jpeg")
             data = base64.b64encode(open(os.path.join(folder, name), "rb").read()).decode()
-            return f'<img class="meme" src="data:image/{kind};base64,{data}">'
+            return f'<img class="meme" src="data:image/{kind};base64,{data}">' \
+                   '<div class="bubble">Hi buddy! 👋</div>'
     return ""  # no file found: the app works without the meme
 
 
