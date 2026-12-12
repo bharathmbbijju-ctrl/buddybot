@@ -202,20 +202,20 @@ st.caption("🚀 Your AI companion among the stars · ask by text, voice or phot
 face = st.empty()
 
 
-@st.cache_resource
 def load_meme():
-    """Use your own meme file (sheru.gif / .png / .jpg) saved next to app.py."""
+    """Find your meme: any file starting with 'sheru' (gif, png, jpg, jpeg, webp)."""
     folder = os.path.dirname(os.path.abspath(__file__))
-    for name in ("sheru.gif", "sheru.png", "sheru.jpg", "sheru.jpeg"):
-        path = os.path.join(folder, name)
-        if os.path.exists(path):
-            kind = name.split(".")[-1].replace("jpg", "jpeg")
-            data = base64.b64encode(open(path, "rb").read()).decode()
+    for name in sorted(os.listdir(folder)):
+        low = name.lower()
+        if low.startswith("sheru") and low.endswith((".gif", ".png", ".jpg", ".jpeg", ".webp")):
+            kind = low.rsplit(".", 1)[-1].replace("jpg", "jpeg")
+            data = base64.b64encode(open(os.path.join(folder, name), "rb").read()).decode()
             return f'<img class="meme" src="data:image/{kind};base64,{data}">'
     return ""  # no file found: the app works without the meme
 
 
 MEME = load_meme()
+st.sidebar.caption("✅ Meme loaded" if MEME else "❌ Meme file not found")
 
 
 def typewriter(text):
@@ -401,8 +401,10 @@ if content:
         rocket.markdown('<div class="rocket">🚀</div>' + MEME, unsafe_allow_html=True)
         with game.container():
             show_game()
+        started = time.time()
         with st.spinner("Thinking..."):
             answer = st.session_state.bot.send_message(content).text
+        time.sleep(max(0, 2.5 - (time.time() - started)))  # keep the meme visible
         rocket.empty()
         game.empty()
         st.chat_message("assistant", avatar=avatars["assistant"]).write_stream(
